@@ -1,7 +1,12 @@
 <?php
 declare(strict_types=1);
 
+// No anunciar la versión de PHP en las respuestas.
+header_remove('X-Powered-By');
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
+    // Solo acepta identificadores de sesión creados por el propio servidor.
+    ini_set('session.use_strict_mode', '1');
     session_set_cookie_params([
         'httponly' => true,
         'samesite' => 'Lax',
@@ -23,6 +28,33 @@ function csrf_token(): string
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
     }
     return $_SESSION['csrf'];
+}
+
+/**
+ * Apunta cuándo se ha mostrado el formulario. Un bot lo rellena y lo envía en menos
+ * de un segundo; una persona tarda bastante más. contacto.php lo comprueba.
+ */
+function form_started(): void
+{
+    $_SESSION['form_ts'] = time();
+}
+
+/**
+ * Email protegido frente a los robots que recogen direcciones de las webs.
+ * En el HTML no aparece la dirección completa: el navegador la reconstruye con
+ * JavaScript (assets/js/main.js). Sin JavaScript se lee «usuario (arroba) dominio».
+ */
+function email_link(string $email, string $class = ''): string
+{
+    [$user, $domain] = array_pad(explode('@', $email, 2), 2, '');
+    return sprintf(
+        '<a class="%s" href="index.php#contacto" data-mail-u="%s" data-mail-d="%s">%s<span class="mail-at"> (arroba) </span>%s</a>',
+        e(trim("js-mail {$class}")),
+        e(strrev($user)),
+        e(strrev($domain)),
+        e($user),
+        e($domain)
+    );
 }
 
 /** Ruta de un recurso con versión según la fecha de modificación (evita cachés viejas). */

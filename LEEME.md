@@ -17,7 +17,7 @@ Landing page en PHP (sin base de datos ni librerías externas). Funciona en cual
 
 ## Publicación automática
 
-Cada vez que se hace merge de un cambio en la rama `main`, GitHub sube sola la web al hosting por FTP normal, que es lo que permite el plan Junior de cdmon. Si algún día el plan admite SFTP (conexión cifrada), conviene activarlo con el secret `FTP_PROTOCOL` (ver la tabla del paso 2). Solo envía los archivos que han cambiado, así que tarda poco. Antes de subir nada comprueba que los archivos PHP no tienen errores; si los tiene, no publica y la web sigue como estaba.
+Cada vez que se hace merge de un cambio en la rama `main`, GitHub sube sola la web al hosting por FTP normal, que es lo que permite el plan Junior de cdmon. Con FTP normal la contraseña viaja sin cifrar, así que conviene probar FTP cifrado: crea el secret `FTP_PROTOCOL` con el valor `ftps` y lanza la publicación. Si falla con un error de certificado o de conexión, borra el secret y vuelve a funcionar como antes (ver la tabla del paso 2). Solo envía los archivos que han cambiado, así que tarda poco. Antes de subir nada comprueba que los archivos PHP no tienen errores; si los tiene, no publica y la web sigue como estaba.
 
 No se suben al servidor: este `LEEME.md` y cualquier otro `.md`, la carpeta `.github`, los archivos de Git (`.gitignore`…) ni un posible `CV-original`.
 
@@ -51,7 +51,7 @@ Los secrets son datos privados que GitHub guarda cifrados: nadie los puede ver, 
 | `FTP_USERNAME` | El usuario FTP | Sí |
 | `FTP_PASSWORD` | La contraseña FTP | Sí |
 | `FTP_SERVER_DIR` | La carpeta de la web **terminada en barra**. En cdmon: `web/` | Sí en cdmon |
-| `FTP_PROTOCOL` | `ftp` (por defecto) o `sftp` si el plan del hosting lo admite | No |
+| `FTP_PROTOCOL` | `ftp` (por defecto), `ftps` (FTP cifrado, recomendado si el hosting lo admite) o `sftp` | No |
 | `FTP_PORT` | Solo si el hosting indica otro puerto (por defecto 21 con `ftp` y 22 con `sftp`) | No |
 
 Si te equivocas en un valor, vuelve a esa pantalla, pulsa el lápiz junto al secret y pégalo de nuevo (GitHub no deja ver el valor guardado, solo reemplazarlo).
@@ -110,7 +110,9 @@ assets/css, js, img, fonts, logo, docs
 - **Escudos y camisetas:** las fotos muestran la equipación oficial del Rayo Vallecano, algo normal en un CV. Si en el futuro la web se usa para promocionar servicios propios (campus, clases particulares), conviene consultarlo con el club.
 - **Fuentes:** Inter 4.1 (licencia SIL Open Font License, ver `assets/fonts/LICENSE-Inter.txt`) en formato `.woff2`, servida desde el propio servidor; no se carga nada de Google ni hay cookies de seguimiento.
 - **Fecha de nacimiento:** este repositorio es público, así que `includes/data.php` solo guarda el mes y el año (julio de 2009). La edad se actualiza sola el 1 de julio.
-- El formulario lleva protección anti-spam (campo trampa, token de sesión y límite de un envío por minuto).
+- **Anti-spam del formulario** (`includes/antispam.php`), sin captcha ni nada que moleste al visitante: campo trampa invisible, token de sesión, tiempo mínimo de 4 segundos para rellenarlo, filtro de contenido (enlaces en el nombre, muchos enlaces, HTML, texto en otros alfabetos), mensajes repetidos y límite de 3 envíos por hora y 6 al día por conexión (40 al día en total). A los robots se les contesta «enviado» sin mandar nada, para que no aprendan a esquivarlo. El registro de envíos se guarda en `includes/datos/` (se crea solo, no está en el repositorio y no guarda IP, solo una huella cifrada que se borra a las 24 horas).
+- **Email protegido:** el email no aparece completo en el HTML; lo recompone el navegador con JavaScript (`email_link()` en `includes/functions.php`). Así no lo recogen los robots que rastrean webs buscando direcciones.
+- **Cabeceras de seguridad** en `.htaccess`, incluida una política de contenido (CSP) que solo deja cargar archivos del propio dominio. Si se añade JavaScript dentro de una página (en vez de en `assets/js/main.js`), el navegador lo bloqueará: mejor ponerlo siempre en `main.js`.
 
 ## Recursos pendientes
 

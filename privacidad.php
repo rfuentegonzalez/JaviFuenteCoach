@@ -19,7 +19,7 @@ $cfg = require __DIR__ . '/config.php';
     <p>Esta web solo recoge los datos que tú escribes en el formulario de contacto: nombre, club o escuela, email y mensaje.</p>
 
     <h2>Quién es el responsable</h2>
-    <p><?= e($cfg['privacy_owner']) ?>. Contacto: <a href="mailto:<?= e($cfg['contact_to']) ?>"><?= e($cfg['contact_to']) ?></a>.</p>
+    <p><?= e($cfg['privacy_owner']) ?>. Contacto: <?= email_link($cfg['contact_to']) ?>.</p>
 
     <h2>Para qué se usan</h2>
     <p>Únicamente para responder a tu mensaje. No se envían boletines ni se ceden a terceros.</p>
@@ -38,7 +38,8 @@ $cfg = require __DIR__ . '/config.php';
     <h2>Cookies</h2>
     <p>La web solo usa una cookie técnica de sesión para proteger el formulario frente a envíos automáticos. No hay cookies de analítica ni de publicidad, y las fuentes tipográficas se sirven desde el propio servidor.</p>
 
-    <p style="margin-top:2.5em"><a class="btn btn--volt" style="background:var(--marino);color:#fff" href="index.php">Volver a la web</a></p>
+    <p class="legal__back"><a class="btn btn--volt" href="index.php">Volver a la web</a></p>
 </main>
+<script src="<?= e(asset('assets/js/main.js')) ?>" defer></script>
 </body>
 </html>

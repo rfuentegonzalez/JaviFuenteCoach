@@ -3,3 +3,4 @@ Thumbs.db
 *.log
 # CV original con teléfono: no se sube nunca
 CV-original*
+includes/datos/

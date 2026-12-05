@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/includes/functions.php';
+require __DIR__ . '/includes/antispam.php';
 $cfg = require __DIR__ . '/config.php';
 
 $wantsJson = str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
@@ -26,31 +27,46 @@ if (!hash_equals($_SESSION['csrf'] ?? '', (string) ($_POST['csrf'] ?? ''))) {
     respond(false, 'token', 'La página ha caducado. Recarga e inténtalo otra vez.', $wantsJson);
 }
 
-// 2. Trampa para bots: si el campo oculto viene relleno, fingimos éxito y no enviamos nada
+// A los robots se les responde como si todo hubiera ido bien, pero no se envía nada:
+// así no saben qué les ha delatado y no aprenden a esquivarlo.
+$fakeOk = static fn() => respond(true, '', 'Mensaje enviado. Javier te responderá lo antes posible.', $wantsJson);
+
+// 2. Trampa para bots: un campo invisible que una persona nunca rellena
 if (!empty($_POST['web'])) {
-    respond(true, '', 'Mensaje enviado. Javier te responderá lo antes posible.', $wantsJson);
+    $fakeOk();
 }
 
-// 3. Límite: un mensaje cada 60 segundos por visitante
-if (isset($_SESSION['last_sent']) && time() - $_SESSION['last_sent'] < 60) {
-    respond(false, 'envio', 'Acabas de enviar un mensaje. Espera un minuto antes de mandar otro.', $wantsJson);
+// 3. Comprobación de tiempo: nadie escribe un mensaje en menos de unos segundos
+if (spam_too_fast()) {
+    $fakeOk();
 }
 
-// 4. Validación
-$clean = static fn(string $k, int $max): string =>
-    mb_substr(trim(str_replace(["\r", "\n"], ' ', (string) ($_POST[$k] ?? ''))), 0, $max);
-
-$nombre  = $clean('nombre', 80);
-$club    = $clean('club', 120);
-$email   = $clean('email', 120);
-$mensaje = mb_substr(trim((string) ($_POST['mensaje'] ?? '')), 0, 3000);
+// 4. Validación y limpieza de cada campo (sin saltos de línea donde no tocan)
+$nombre  = spam_clean((string) ($_POST['nombre'] ?? ''), 80);
+$club    = spam_clean((string) ($_POST['club'] ?? ''), 120);
+$email   = spam_clean((string) ($_POST['email'] ?? ''), 120);
+$mensaje = spam_clean((string) ($_POST['mensaje'] ?? ''), 3000, true);
 $privacy = !empty($_POST['privacidad']);
 
-if ($nombre === '' || $mensaje === '' || !$privacy || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+if ($nombre === '' || mb_strlen($mensaje) < 10 || !$privacy || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     respond(false, 'campos', 'Revisa los campos: nombre, email válido, mensaje y la casilla de privacidad son obligatorios.', $wantsJson);
 }
 
-// 5. Envío
+// 5. Contenido típico de spam: enlaces en el nombre, muchos enlaces, HTML, otros alfabetos
+if (spam_content($nombre, $club, $mensaje)) {
+    $fakeOk();
+}
+
+// 6. Límite de envíos por conexión y mensajes repetidos
+$rate = spam_rate_check($mensaje, true);
+if ($rate === 'repetido') {
+    $fakeOk();
+}
+if ($rate === 'limite') {
+    respond(false, 'limite', 'Has enviado varios mensajes seguidos. Prueba más tarde o escribe directamente al email.', $wantsJson);
+}
+
+// 7. Envío
 $subject = '=?UTF-8?B?' . base64_encode("Contacto web: {$nombre}" . ($club ? " ({$club})" : '')) . '?=';
 $body = "Nuevo mensaje desde la web\n\n"
       . "Nombre: {$nombre}\n"
@@ -65,7 +81,6 @@ $headers = implode("\r\n", [
     'Content-Transfer-Encoding: 8bit',
     'From: Web Javier Fuente <' . $cfg['mail_from'] . '>',
     'Reply-To: ' . $email,
-    'X-Mailer: PHP/' . PHP_VERSION,
 ]);
 
 $ok = @mail($cfg['contact_to'], $subject, $body, $headers, '-f' . $cfg['mail_from']);
@@ -75,5 +90,4 @@ if (!$ok) {
     respond(false, 'envio', 'No se ha podido enviar ahora mismo. Prueba de nuevo o escribe directamente al email.', $wantsJson);
 }
 
-$_SESSION['last_sent'] = time();
 respond(true, '', 'Mensaje enviado. Javier te responderá lo antes posible.', $wantsJson);

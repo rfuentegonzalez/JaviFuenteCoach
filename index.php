@@ -4,6 +4,7 @@ require __DIR__ . '/includes/functions.php';
 $cfg = require __DIR__ . '/config.php';
 $d   = require __DIR__ . '/includes/data.php';
 
+form_started();
 $sent  = isset($_GET['enviado']);
 $error = $_GET['error'] ?? '';
 $desc = "{$d['full_name']}, entrenador UEFA C de fútbol base. {$d['current']}";
@@ -36,7 +37,7 @@ $desc = "{$d['full_name']}, entrenador UEFA C de fútbol base. {$d['current']}";
     'url' => $cfg['site_url'],
     'image' => $cfg['site_url'] . '/assets/img/javi-azul.png',
     'hasCredential' => 'Entrenador UEFA C (RFFM)',
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -277,7 +278,7 @@ $desc = "{$d['full_name']}, entrenador UEFA C de fútbol base. {$d['current']}";
             <p class="contact__cv"><a class="btn btn--light" href="<?= e(asset('assets/docs/CV-Javier-Fuente.pdf')) ?>" download="CV-Javier-Fuente.pdf">Descargar CV completo <span class="btn__meta">PDF</span></a></p>
             <ul class="contact__direct">
                 <?php if ($cfg['public_email']): ?>
-                <li><a href="mailto:<?= e($cfg['public_email']) ?>"><?= e($cfg['public_email']) ?></a></li>
+                <li><?= email_link($cfg['public_email']) ?></li>
                 <?php endif; ?>
                 <?php if ($cfg['public_phone']): ?>
                 <li><a href="tel:<?= e(preg_replace('/\s+/', '', $cfg['public_phone'])) ?>"><?= e($cfg['public_phone']) ?></a></li>
@@ -307,6 +308,7 @@ $desc = "{$d['full_name']}, entrenador UEFA C de fútbol base. {$d['current']}";
                 if ($sent) echo 'Mensaje enviado. Javier te responderá lo antes posible.';
                 elseif ($error) echo e(match ($error) {
                     'campos' => 'Revisa los campos: nombre, email válido, mensaje y la casilla de privacidad son obligatorios.',
+                    'limite' => 'Has enviado varios mensajes seguidos. Prueba más tarde o escribe directamente al email.',
                     'envio'  => 'No se ha podido enviar ahora mismo. Prueba de nuevo o escribe directamente al email.',
                     default  => 'La página ha caducado. Recarga e inténtalo otra vez.',
                 });

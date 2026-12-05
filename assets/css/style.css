@@ -424,6 +424,8 @@ ul, ol { padding: 0; list-style: none; }
 .legal ul { list-style: disc; padding-left: 1.2em; }
 .legal-top { background: var(--marino); padding: 18px var(--gutter); }
 .legal-top img { width: 200px; }
+.legal__back { margin-top: 2.5em; }
+.legal__back .btn { background: var(--marino); color: #fff; }
 
 /* ================= Responsive ================= */
 @media (max-width: 1080px) {
