@@ -6,15 +6,20 @@
 # archivo no existe (primera vez) o no se reconoce, sube toda la web.
 #
 # Variables (vienen de los secrets): FTP_SERVER, FTP_USERNAME, FTP_PASSWORD,
-# FTP_SERVER_DIR, FTP_PROTOCOL (sftp | ftp), FTP_PORT.
+# FTP_SERVER_DIR, FTP_PROTOCOL (ftp | ftps | sftp), FTP_PORT.
+#   ftp:  FTP normal (la contraseña viaja sin cifrar).
+#   ftps: FTP cifrado con TLS (recomendado si el hosting lo admite).
+#   sftp: SFTP por SSH.
 set -euo pipefail
 
 PROTOCOL="${FTP_PROTOCOL:-ftp}"
 case "$PROTOCOL" in
   sftp) PORT="${FTP_PORT:-22}" ;;
-  ftp)  PORT="${FTP_PORT:-21}" ;;
-  *) echo "::error::FTP_PROTOCOL debe ser sftp o ftp (ahora vale «$PROTOCOL»)."; exit 1 ;;
+  ftp|ftps) PORT="${FTP_PORT:-21}" ;;
+  *) echo "::error::FTP_PROTOCOL debe ser ftp, ftps o sftp (ahora vale «$PROTOCOL»)."; exit 1 ;;
 esac
+SCHEME="$PROTOCOL"
+[ "$PROTOCOL" = "ftps" ] && SCHEME="ftp"   # FTPS explícito: conexión FTP que se cifra al empezar
 REMOTE_DIR="${FTP_SERVER_DIR:-}"
 REMOTE_DIR="${REMOTE_DIR%/}"
 STATE_FILE=".deploy-commit"
@@ -36,10 +41,16 @@ lftp_run() {
     echo "set net:reconnect-interval-base 5"
     echo "set net:timeout 30"
     echo "set sftp:auto-confirm yes"
-    echo "set ftp:ssl-allow no"
+    if [ "$PROTOCOL" = "ftps" ]; then
+      echo "set ftp:ssl-force yes"
+      echo "set ftp:ssl-protect-data yes"
+      echo "set ssl:verify-certificate yes"
+    else
+      echo "set ftp:ssl-allow no"
+    fi
     echo "set ftp:passive-mode yes"
     echo "set ftp:prefer-epsv no"
-    echo "open --env-password -u \"$FTP_USERNAME\" -p $PORT $PROTOCOL://$FTP_SERVER"
+    echo "open --env-password -u \"$FTP_USERNAME\" -p $PORT $SCHEME://$FTP_SERVER"
     if [ -n "$REMOTE_DIR" ]; then echo "cd \"$REMOTE_DIR\" || exit 1"; fi
     cat
   } > "$RUNNER_TEMP/lftp-cmds"

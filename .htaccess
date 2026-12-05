@@ -7,12 +7,30 @@ RedirectMatch 403 ^/includes/
     Require all denied
 </Files>
 
-# Cabeceras de seguridad básicas
+# Archivos internos que nunca deben verse desde fuera: ocultos (.git, .env, .deploy-commit…),
+# documentación, scripts, registros y copias de seguridad. Se deja pasar .well-known,
+# que el hosting usa para renovar el certificado SSL.
+RedirectMatch 403 /\.(?!well-known/)
+<FilesMatch "(\.(md|log|ini|sh|yml|yaml|json|lock|bak|old|orig|sql|zip|tar|gz|dist|swp)|~)$">
+    Require all denied
+</FilesMatch>
+
+# Cabeceras de seguridad
 <IfModule mod_headers.c>
-    Header set X-Content-Type-Options "nosniff"
-    Header set X-Frame-Options "SAMEORIGIN"
-    Header set Referrer-Policy "strict-origin-when-cross-origin"
-    Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    # Qué puede cargar la página: solo archivos del propio dominio. Si alguien consiguiera
+    # colar código en la web, el navegador no lo ejecutaría. El hash es el de la única línea
+    # de JavaScript que va dentro de index.php; si se cambia esa línea, hay que recalcularlo.
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
+    # Con HTTPS activo, obliga a los navegadores a usarlo siempre
+    Header always set Strict-Transport-Security "max-age=15552000" "expr=%{HTTPS} == 'on'"
+    # No anunciar la versión de PHP
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
 </IfModule>
 
 # Caché larga para imágenes, fuentes, CSS y JS (los enlaces llevan ?v= para refrescar)
@@ -36,7 +54,8 @@ RedirectMatch 403 ^/includes/
 # RewriteCond %{HTTPS} off
 # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-# Registro interno de la publicación automática (no debe verse desde fuera)
+# Registro interno de la publicación automática (no debe verse desde fuera;
+# también lo cubre la regla de archivos ocultos de arriba)
 <Files ".deploy-commit">
     Require all denied
 </Files>

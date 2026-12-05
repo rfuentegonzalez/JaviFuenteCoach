@@ -1,3 +1,12 @@
+// Email protegido: en el HTML va al revés y partido para que no lo recojan los robots de spam.
+// Aquí se recompone y se convierte en un enlace normal (ver email_link() en includes/functions.php).
+document.querySelectorAll('[data-mail-u]').forEach((a) => {
+    const rev = (s) => [...s].reverse().join('');
+    const mail = `${rev(a.dataset.mailU)}@${rev(a.dataset.mailD)}`;
+    a.href = `mailto:${mail}`;
+    a.textContent = mail;
+});
+
 // Envío del formulario sin recargar la página (si falla JS, el formulario funciona igual).
 (() => {
     const form = document.querySelector('[data-form]');
